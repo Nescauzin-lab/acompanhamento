@@ -91,27 +91,33 @@ $tarefas_ficticias = [
 $disciplinas = array_values(array_unique(array_column($tarefas_ficticias, 'disciplina')));
 sort($disciplinas, SORT_STRING);
 
-$tem_matricula = array_key_exists('matricula', $_GET);
+$fonte_requisicao = $_GET;
+if (array_key_exists('matricula', $_POST) && !array_key_exists('matricula', $_GET)) {
+    $fonte_requisicao = $_POST;
+}
+
+$tem_matricula = array_key_exists('matricula', $fonte_requisicao);
 $matricula = '';
 if ($tem_matricula) {
-    $matricula = is_string($_GET['matricula']) ? trim($_GET['matricula']) : '';
+    $valor_matricula = $fonte_requisicao['matricula'];
+    $matricula = is_string($valor_matricula) ? trim($valor_matricula) : '';
 }
 
 $matricula_valida = $tem_matricula && $matricula !== '' && ctype_digit($matricula);
 
 $disciplina = '';
-if (array_key_exists('disciplina', $_GET) && is_string($_GET['disciplina'])) {
-    $disciplina = trim($_GET['disciplina']);
+if (array_key_exists('disciplina', $fonte_requisicao) && is_string($fonte_requisicao['disciplina'])) {
+    $disciplina = trim($fonte_requisicao['disciplina']);
 }
 
-$acao = array_key_exists('acao', $_GET) && is_string($_GET['acao']) ? trim($_GET['acao']) : '';
-$importado_param = array_key_exists('importado', $_GET) && is_string($_GET['importado']) ? $_GET['importado'] : '';
-$importado = $importado_param === '1' || $acao === 'atualizar';
+$acao = array_key_exists('acao', $fonte_requisicao) && is_string($fonte_requisicao['acao']) ? trim($fonte_requisicao['acao']) : '';
+$importado_param = array_key_exists('importado', $fonte_requisicao) && is_string($fonte_requisicao['importado']) ? $fonte_requisicao['importado'] : '';
+$importado = $importado_param !== '0';
 
-$concluidas_param = array_key_exists('concluidas', $_GET) && is_string($_GET['concluidas']) ? $_GET['concluidas'] : '';
+$concluidas_param = array_key_exists('concluidas', $fonte_requisicao) && is_string($fonte_requisicao['concluidas']) ? $fonte_requisicao['concluidas'] : '';
 $ids_concluidas = ids_concluidas_simulados($concluidas_param);
 
-$concluir = array_key_exists('concluir', $_GET) && is_string($_GET['concluir']) ? trim($_GET['concluir']) : '';
+$concluir = array_key_exists('concluir', $fonte_requisicao) && is_string($fonte_requisicao['concluir']) ? trim($fonte_requisicao['concluir']) : '';
 if ($matricula_valida && ctype_digit($concluir)) {
     $ids_concluidas[] = (int) $concluir;
     $ids_concluidas = array_values(array_unique($ids_concluidas));
@@ -161,7 +167,7 @@ $mensagens = [
     'erro_conclusao' => ['tipo' => 'erro', 'texto' => 'Não foi possível concluir a tarefa.'],
 ];
 
-$resultado = array_key_exists('resultado', $_GET) && is_string($_GET['resultado']) ? $_GET['resultado'] : '';
+$resultado = array_key_exists('resultado', $fonte_requisicao) && is_string($fonte_requisicao['resultado']) ? $fonte_requisicao['resultado'] : '';
 $mensagem = null;
 if ($matricula_valida && array_key_exists($resultado, $mensagens)) {
     $mensagem = $mensagens[$resultado];
@@ -664,39 +670,6 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
         <?php endif; ?>
     </main>
 
-    <script>
-        // Protótipo visual: estado de carregamento nos botões; formulários enviam GET para simular ações.
-        document.querySelectorAll('form').forEach(function (form) {
-            form.addEventListener('submit', function (event) {
-                var botao = event.submitter;
-                if (!botao || botao.disabled) {
-                    return;
-                }
 
-                var textoCarregando = botao.getAttribute('data-loading-text');
-                if (!textoCarregando) {
-                    return;
-                }
-
-                event.preventDefault();
-                botao.disabled = true;
-                botao.setAttribute('aria-busy', 'true');
-                botao.textContent = textoCarregando;
-
-                form.querySelectorAll('button, input, select, a.button').forEach(function (el) {
-                    if (el !== botao) {
-                        el.setAttribute('aria-disabled', 'true');
-                        if (el.tagName === 'BUTTON' || el.tagName === 'INPUT' || el.tagName === 'SELECT') {
-                            el.disabled = true;
-                        }
-                    }
-                });
-
-                window.setTimeout(function () {
-                    form.submit();
-                }, 450);
-            });
-        });
-    </script>
 </body>
 </html>
