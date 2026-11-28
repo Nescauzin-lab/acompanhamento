@@ -42,6 +42,9 @@ controle/
 ├── PLANO.md
 ├── AGENTS.md
 ├── README.md                    # como rodar localmente
+├── NAVEGACAO.md                 # telas e fluxo principal do usuário
+├── DESIGN.md                    # desenho responsivo (celular e computador)
+├── WIREFRAMES.md                # representação visual de cada tela
 └── .gitignore
 ```
 
@@ -62,6 +65,12 @@ controle/
 
 - [ ] **P0.4 — Criar `.gitignore`.** Ignorar `config/config.php`, `.env`, `*.log`, `vendor/` e `tests/fixtures/reais/`.
   - **Verificação:** `git check-ignore -v config/config.php` retorna a regra aplicada.
+
+- [x] **P0.5 — Documentar navegação e desenho das telas.** Criar `NAVEGACAO.md` e `DESIGN.md` a partir do MVP (`PRODUCT.md`, F1–F5), antes da implementação de F2–F5. **Motivo:** os dois arquivos não estavam na estrutura deste plano e o fluxo do usuário precisa estar descrito para orientar `index.php`, `atualizar.php` e `concluir.php`.
+  - **Verificação:** os dois arquivos existem; cobrem apenas F1–F5; cada tela traz campos, botões, mensagens e os estados de carregamento, lista vazia, sucesso e erro; nenhuma credencial real aparece.
+
+- [x] **P0.6 — Gerar a representação visual das telas.** Criar `WIREFRAMES.md` com um esboço para cada uma das quatro telas/áreas de `NAVEGACAO.md` (seções 4.1 a 4.4) e seus estados principais. **Motivo:** o arquivo não estava na estrutura do plano e o pedido pede a visualização explícita do que foi descrito no documento de navegação.
+  - **Verificação:** há um esboço para cada uma das quatro áreas; os textos dos esboços coincidem com as mensagens de `NAVEGACAO.md`; há versão de celular e de computador para o painel; nenhuma credencial ou dado real aparece.
 
 ---
 
