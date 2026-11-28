@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meus prazos - Painel do estudante</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flyonui@2.4.1/flyonui.css">
+  <style>
+    :root {
+      --fundo: #f7f7f5;
+      --superficie: #ffffff;
+      --texto: #1f2328;
+      --secundario: #57606a;
+      --borda: #d8d8d4;
+      --foco: #0b5fff;
+      --sucesso: #1b6b3a;
+      --erro: #b3261e;
+      --aviso: #8a5600;
+      --info: #0b5fff;
+      --atrasada: #b3261e;
+      --concluida: #1b6b3a;
+      --radius: 0.75rem;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--fundo);
+      color: var(--texto);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    .painel {
+      margin: 0 auto;
+      max-width: 100%;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -999px;
+      top: 8px;
+      background: var(--superficie);
+      color: var(--texto);
+      padding: 8px 12px;
+      border: 2px solid var(--foco);
+      border-radius: 8px;
+      z-index: 1000;
+    }
+    .skip-link:focus { left: 16px; }
+
+    :focus-visible {
+      outline: 3px solid var(--foco);
+      outline-offset: 2px;
+    }
+
+    .cabecalho {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+      background: var(--superficie);
+      border: 1px solid var(--borda);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .cabecalho h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      line-height: 1.2;
+    }
+
+    .subtitulo {
+      margin: 0;
+      color: var(--secundario);
+      font-size: 0.95rem;
+    }
+
+    .acoes-cabecalho {
+      display: grid;
+      gap: 12px;
+    }
+
+    .campo-grupo {
+      display: grid;
+      gap: 6px;
+    }
+
+    .campo-grupo label,
+    .filtro-grupo label {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .campo-grupo .input,
+    .filtro-grupo .select {
+      width: 100%;
+      min-height: 44px;
+      font-size: 1rem;
+    }
+
+    .botoes-cabecalho {
+      display: grid;
+      gap: 8px;
+    }
+
+    .btn {
+      min-height: 44px;
+      font-size: 1rem;
+    }
+
+    .btn-block-mobile { width: 100%; }
+
+    .mensagem {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .mensagem p { margin: 0; }
+    .mensagem-sucesso {
+      background: #edf7f0;
+      color: var(--sucesso);
+      border-color: #bcdccb;
+    }
+    .mensagem-erro {
+      background: #fff1f0;
+      color: var(--erro);
+      border-color: #f0c2bf;
+    }
+    .mensagem-icone {
+      font-weight: 700;
+      line-height: 1.5;
+      flex: 0 0 auto;
+    }
+
+    .filtro {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 20px;
+      background: var(--superficie);
+      border: 1px solid var(--borda);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .filtro-grupo { display: grid; gap: 6px; }
+
+    .filtro-acoes {
+      display: grid;
+      gap: 8px;
+    }
+
+    .grupos {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grupo-prazos {
+      background: transparent;
+    }
+
+    .grupo-titulo {
+      margin: 0 0 10px;
+      padding-left: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-left: 4px solid var(--borda);
+      color: var(--texto);
+    }
+
+    .grupo-hoje .grupo-titulo { border-left-color: var(--aviso); color: #6b4200; }
+    .grupo-3dias .grupo-titulo { border-left-color: var(--info); color: #0849b8; }
+    .grupo-demais .grupo-titulo { border-left-color: #57606a; color: #3f4750; }
+    .grupo-atrasadas .grupo-titulo { border-left-color: var(--atrasada); color: #8f1d17; }
+    .grupo-concluidas .grupo-titulo { border-left-color: var(--concluida); color: #15512c; }
+
+    .lista-tarefas {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .item-tarefa.card {
+      background: var(--superficie);
+      border: 1px solid var(--borda);
+      border-radius: 10px;
+      box-shadow: none;
+    }
+
+    .item-tarefa .card-body {
+      padding: 14px;
+      gap: 10px;
+    }
+
+    .item-tarefa h3 {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .item-detalhe {
+      margin: 0;
+      color: var(--secundario);
+      font-size: 0.95rem;
+      overflow-wrap: anywhere;
+    }
+
+    .item-acoes {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .item-acoes .btn { min-width: 120px; }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #edf7f0;
+      color: var(--sucesso);
+      border: 1px solid #bcdccb;
+    }
+
+    .estado-vazio {
+      background: var(--superficie);
+      border: 1px dashed #b8b8b2;
+      border-radius: 10px;
+      padding: 14px;
+      color: var(--secundario);
+    }
+
+    .estado-vazio p { margin: 0; }
+
+    .rodape-painel {
+      margin-top: 24px;
+      padding: 14px 16px;
+      color: var(--secundario);
+      font-size: 0.92rem;
+      background: var(--superficie);
+      border: 1px solid var(--borda);
+      border-radius: 10px;
+    }
+    .rodape-painel p { margin: 0; }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (min-width: 760px) {
+      body { padding: 24px; }
+      .painel { max-width: 960px; }
+
+      .acoes-cabecalho {
+        grid-template-columns: minmax(220px, 320px) auto auto;
+        align-items: end;
+      }
+
+      .botoes-cabecalho {
+        display: contents;
+      }
+
+      .btn-block-mobile { width: auto; }
+
+      .filtro {
+        grid-template-columns: minmax(220px, 360px) auto auto;
+        align-items: end;
+      }
+
+      .filtro-acoes { display: contents; }
+
+      .grupos {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+
+      .grupo-concluidas {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
+
+  <div class="painel">
+    <header class="cabecalho" aria-labelledby="titulo-pagina">
+      <div>
+        <h1 id="titulo-pagina">Meus prazos</h1>
+        <p class="subtitulo">Acompanhe as tarefas das suas disciplinas e veja o que precisa de atenção.</p>
+      </div>
+
+      <form class="acoes-cabecalho" action="#" method="get" aria-label="Identificação do estudante e atualização">
+        <div class="campo-grupo">
+          <label for="matricula">Matrícula</label>
+          <input
+            class="input"
+            type="text"
+            id="matricula"
+            name="matricula"
+            inputmode="numeric"
+            autocomplete="off"
+            value="202412345"
+            placeholder="Digite sua matrícula"
+            aria-describedby="ajuda-matricula"
+          >
+          <span id="ajuda-matricula" class="sr-only">Informe somente números.</span>
+        </div>
+
+        <div class="botoes-cabecalho">
+          <button type="submit" class="btn btn-primary btn-block-mobile">Ver tarefas</button>
+          <button type="button" class="btn btn-outline btn-block-mobile" id="btn-atualizar" data-loading-text="Atualizando...">Atualizar tarefas</button>
+        </div>
+      </form>
+    </header>
+
+    <div class="mensagem mensagem-sucesso" role="status" aria-live="polite">
+      <span class="mensagem-icone" aria-hidden="true">✓</span>
+      <p><strong>3 tarefas importadas.</strong> O painel foi atualizado com os dados mais recentes.</p>
+    </div>
+
+    <main id="conteudo-principal" tabindex="-1">
+      <form class="filtro" action="#" method="get" aria-label="Filtro por disciplina">
+        <div class="filtro-grupo">
+          <label for="disciplina">Disciplina</label>
+          <select class="select" id="disciplina" name="disciplina">
+            <option value="" selected>Todas as disciplinas</option>
+            <option value="programacao-web">Programação Web</option>
+            <option value="banco-dados">Banco de Dados</option>
+            <option value="redes">Redes de Computadores</option>
+            <option value="engenharia-software">Engenharia de Software</option>
+          </select>
+        </div>
+        <div class="filtro-acoes">
+          <button type="submit" class="btn btn-primary btn-block-mobile">Filtrar</button>
+          <button type="button" class="btn btn-soft btn-block-mobile">Limpar filtro</button>
+        </div>
+      </form>
+
+      <div class="grupos">
+        <section class="grupo-prazos grupo-hoje" aria-labelledby="titulo-hoje">
+          <h2 class="grupo-titulo" id="titulo-hoje">Vence hoje</h2>
+          <ul class="lista-tarefas">
+            <li class="card item-tarefa">
+              <div class="card-body">
+                <h3>Enviar relatório do projeto integrador</h3>
+                <p class="item-detalhe">Programação Web · Prazo: 27/11/2026</p>
+                <div class="item-acoes">
+                  <button type="button" class="btn btn-primary btn-sm" data-loading-text="Concluindo...">Concluir</button>
+                </div>
+              </div>
+            </li>
+            <li class="card item-tarefa">
+              <div class="card-body">
+                <h3>Responder fórum sobre normalização</h3>
+                <p class="item-detalhe">Banco de Dados · Prazo: 27/11/2026</p>
+                <div class="item-acoes">
+                  <button type="button" class="btn btn-primary btn-sm" data-loading-text="Concluindo...">Concluir</button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="grupo-prazos grupo-3dias" aria-labelledby="titulo-3dias">
+          <h2 class="grupo-titulo" id="titulo-3dias">Vence em até 3 dias</h2>
+          <ul class="lista-tarefas">
+            <li class="card item-tarefa">
+              <div class="card-body">
+                <h3>Lista de exercícios — modelo relacional</h3>
+                <p class="item-detalhe">Banco de Dados · Prazo: 29/11/2026</p>
+                <div class="item-acoes">
+                  <button type="button" class="btn btn-primary btn-sm" data-loading-text="Concluindo...">Concluir</button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="grupo-prazos grupo-demais" aria-labelledby="titulo-demais">
+          <h2 class="grupo-titulo" id="titulo-demais">Demais pendentes</h2>
+          <ul class="lista-tarefas">
+            <li class="card item-tarefa">
+              <div class="card-body">
+                <h3>Planejar apresentação do seminário</h3>
+                <p class="item-detalhe">Engenharia de Software · Prazo: 10/12/2026</p>
+                <div class="item-acoes">
+                  <button type="button" class="btn btn-primary btn-sm" data-loading-text="Concluindo...">Concluir</button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="grupo-prazos grupo-atrasadas" aria-labelledby="titulo-atrasadas">
+          <h2 class="grupo-titulo" id="titulo-atrasadas">Atrasadas</h2>
+          <ul class="lista-tarefas">
+            <li class="card item-tarefa">
+              <div class="card-body">
+                <h3>Entrega da atividade de subnetting</h3>
+                <p class="item-detalhe">Redes de Computadores · Prazo: 20/11/2026</p>
+                <div class="item-acoes">
+                  <button type="button" class="btn btn-primary btn-sm" data-loading-text="Concluindo...">Concluir</button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="grupo-prazos grupo-concluidas" aria-labelledby="titulo-concluidas">
+          <h2 class="grupo-titulo" id="titulo-concluidas">Concluídas</h2>
+          <ul class="lista-tarefas">
+            <li class="card item-tarefa">
+              <div class="card-body">
+                <h3>Leitura dirigida: requisitos funcionais</h3>
+                <p class="item-detalhe">Engenharia de Software · Prazo: 15/11/2026</p>
+                <span class="badge-status" aria-label="Status: concluída">Concluída</span>
+              </div>
+            </li>
+          </ul>
+          <div class="rodape-painel" style="margin-top:12px;">
+            <p>A conclusão é registrada apenas neste painel e não altera SUAP/Moodle.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/flyonui@2.4.1/flyonui.js"></script>
+  <script>
+    // Protótipo: simula estado de carregamento sem persistência.
+    document.querySelectorAll('[data-loading-text]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (button.disabled) return;
+        var originalText = button.textContent;
+        button.textContent = button.getAttribute('data-loading-text');
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+
+        window.setTimeout(function () {
+          button.textContent = originalText;
+          button.disabled = false;
+          button.removeAttribute('aria-busy');
+        }, 1200);
+      });
+    });
+  </script>
+</body>
+</html>
