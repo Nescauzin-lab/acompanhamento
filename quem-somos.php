@@ -23,6 +23,7 @@ $logado = usuario_logado();
                 <a href="como-chegar.php">Como chegar</a>
                 <?php if ($logado): ?>
                     <a href="index.php">Painel</a>
+                    <a href="atividades.php">Atividades</a>
                     <a href="logout.php">Sair</a>
                 <?php else: ?>
                     <a href="login.php">Entrar</a>

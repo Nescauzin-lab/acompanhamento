@@ -765,6 +765,8 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
                 <span>(<?= escapar_html((string) ($usuario_atual['email'] ?? '')) ?>)</span>
             </div>
             <nav class="barra-usuario__acoes" aria-label="Navegação do sistema">
+                <a href="professores.php">Professores</a>
+                <a href="atividades.php">Atividades</a>
                 <a href="quem-somos.php">Quem somos</a>
                 <a href="como-chegar.php">Como chegar</a>
                 <a href="logout.php">Sair</a>
