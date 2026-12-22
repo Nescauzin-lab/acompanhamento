@@ -1,201 +1,142 @@
-# DESIGN.md — Desenho simples, adequado a celular e computador
+# DESIGN.md — Guia visual do sistema
 
-Proposta visual para as telas descritas em `NAVEGACAO.md`, limitada ao MVP de
-`PRODUCT.md`. Usa apenas HTML5, CSS3 e JavaScript vanilla: sem framework, CDN,
-ícones externos ou biblioteca de carregamento.
+Guia de estilo para as páginas do sistema **Controle**. O objetivo é manter consistência visual e de comportamento no desktop e no celular.
+
+Use HTML5, CSS3 e JavaScript vanilla. Não usar framework CSS/JS, CDN de UI, ícones externos ou biblioteca de componentes. A base compartilhada fica em `css/style.css`.
 
 ## 1. Princípios
 
-- **Uma página, muitos estados:** toda a navegação acontece em `index.php`;
-  `atualizar.php` e `concluir.php` só recebem `POST` e redirecionam de volta.
-- **Mobile-first:** o layout nasce em uma coluna e ganha duas colunas apenas
-  em telas maiores. O mesmo HTML serve para celular e computador.
-- **Legibilidade primeiro:** texto com contraste suficiente, tamanho base de
-  16 px, alvos de toque com pelo menos 44 px de altura e foco visível.
-- **Cor nunca é o único sinal:** cada grupo de prazo tem título em texto,
-  além da cor. Mensagens de sucesso e erro trazem texto e um símbolo (`✓`/`!`).
-- **Sem dados sensíveis na tela:** nenhuma credencial, token ou detalhe
-  técnico de erro é exibido; texto vindo da fonte é escapado.
+- **Mobile-first:** layout nasce em uma coluna e se adapta para telas maiores. O mesmo HTML serve para celular e computador.
+- **Consistência:** novas páginas devem reutilizar os tokens, classes e padrões deste documento.
+- **Legibilidade:** texto com contraste suficiente, base de 16 px, espaçamento confortável e conteúdo centralizado (`max-width`).
+- **Acessibilidade:** rótulos visíveis, foco visível, área de toque mínima de 44 px, navegação por teclado e mensagens com `role="status"`/`role="alert"`.
+- **Segurança na interface:** não exibir credenciais, tokens ou detalhes técnicos de erro. Escapar com `htmlspecialchars()` todo texto vindo do usuário/banco/API.
+- **Progressivo:** o conteúdo principal funciona sem JavaScript; JS só melhora interação (validação, calendário, estados de carregamento).
 
-## 2. Esqueleto da página
+## 2. Arquivos base
 
-Elementos semânticos: `<header>` (identificação e ações), `<main>` (grupos),
-`<section>` por grupo, `<ul>`/`<li>` para as tarefas e `<div role="status">`
-para mensagens.
+| Arquivo | Papel |
+|---|---|
+| `css/style.css` | Base compartilhada: tokens, reset leve, tipografia, container, topo, cards, formulários, botões, alertas, responsividade. |
+| `index.php` | Painel protegido (pós-login). Usa `css/style.css` + estilos específicos do painel no próprio arquivo (calendário/grupos). |
+| `login.php` | Página pública de autenticação. Usa apenas `css/style.css`. |
+| `quem-somos.php` | Página pública institucional. Usa apenas `css/style.css`. |
+| `como-chegar.php` | Página pública institucional. Usa apenas `css/style.css`. |
 
-### Celular (largura aproximada de 360 px)
-
-```text
-┌────────────────────────────┐
-│ Meus prazos                │
-│ Matrícula [____________]   │
-│ [Ver tarefas]              │
-│ [Atualizar tarefas]        │
-│ ┌─ mensagem ─────────────┐ │
-│ │ ✓ 3 tarefas importadas.│ │
-│ └────────────────────────┘ │
-│ Disciplina [ Todas      ▾] │
-│ [Filtrar] [Limpar filtro]  │
-├────────────────────────────┤
-│ VENCE HOJE                 │
-│ ┌────────────────────────┐ │
-│ │ Título da tarefa       │ │
-│ │ Disciplina · 27/11     │ │
-│ │ [Concluir]             │ │
-│ └────────────────────────┘ │
-│ VENCE EM ATÉ 3 DIAS        │
-│ (itens)                    │
-│ DEMAIS PENDENTES           │
-│ (itens)                    │
-│ ATRASADAS                  │
-│ (itens)                    │
-│ CONCLUÍDAS                 │
-│ (itens)                    │
-└────────────────────────────┘
-```
-
-### Computador (1366 × 768, conteúdo centralizado)
-
-```text
-┌──────────────────────────────────────────────────────────────────┐
-│ Meus prazos                                                      │
-│ Matrícula [________] [Ver tarefas] [Atualizar tarefas]           │
-│ ┌─ mensagem: ✓ 3 tarefas importadas. ─────────────────────────┐  │
-│ └─────────────────────────────────────────────────────────────┘  │
-│ Disciplina [ Todas ▾ ] [Filtrar] [Limpar filtro]                 │
-├──────────────────────────────┬───────────────────────────────────┤
-│ VENCE HOJE                   │ VENCE EM ATÉ 3 DIAS               │
-│ [ cartão da tarefa ]         │ [ cartão da tarefa ]              │
-├──────────────────────────────┼───────────────────────────────────┤
-│ DEMAIS PENDENTES             │ ATRASADAS                         │
-│ [ cartão da tarefa ]         │ [ cartão da tarefa ]              │
-├──────────────────────────────┴───────────────────────────────────┤
-│ CONCLUÍDAS                                                       │
-│ [ cartão da tarefa ]                                             │
-└──────────────────────────────────────────────────────────────────┘
-```
+Regra para novas páginas: incluir `<link rel="stylesheet" href="css/style.css">` e reutilizar as classes abaixo antes de criar CSS novo.
 
 ## 3. Tokens visuais
 
-| Token CSS | Valor sugerido | Uso |
+Definidos em `:root` no `css/style.css` (e espelhados no painel).
+
+| Token | Valor | Uso |
 |---|---|---|
 | `--fundo` | `#f7f7f5` | fundo da página |
-| `--superficie` | `#ffffff` | cartões, faixa de mensagem, campos |
-| `--texto` | `#1f2328` | títulos e textos principais |
-| `--secundario` | `#57606a` | disciplina e prazo |
-| `--borda` | `#d8d8d4` | contorno de cartões e campos |
-| `--foco` | `#0b5fff` | contorno de foco (`outline`) |
-| `--sucesso` | `#1b6b3a` | mensagem de sucesso e selo de concluída |
-| `--erro` | `#b3261e` | mensagem de erro e grupo "Atrasadas" |
-| `--aviso` | `#8a5600` | "Vence hoje" |
-| `--info` | `#0b5fff` | "Vence em até 3 dias" |
+| `--superficie` | `#ffffff` | cartões, campos, barras |
+| `--texto` | `#1f2328` | texto principal |
+| `--secundario` | `#57606a` | texto de apoio |
+| `--borda` | `#d8d8d4` | bordas |
+| `--foco` | `#0b5fff` | contorno de foco |
+| `--sucesso` | `#1b6b3a` | sucesso |
+| `--erro` | `#b3261e` | erro / atraso |
+| `--aviso` | `#8a5600` | vence hoje |
+| `--info` | `#0b5fff` | vence em breve / ação |
+| `--raio` | `12px` | cantos de cartões |
 
-Cada cor de grupo aparece como uma faixa fina à esquerda do título do grupo e
-como texto do título — nunca apenas como fundo do cartão.
+Cor nunca é o único sinal: mensagens trazem texto + símbolo (`!`/`✓`); grupos de prazo trazem título textual.
 
-## 4. Componentes e estados
+## 4. Responsividade (desktop e mobile)
 
-| Componente | Regra visual | Estados |
-|---|---|---|
-| `.campo` e `.filtro_disciplina` | rótulo visível acima, altura mínima 44 px, borda de 1 px | normal, foco (`outline` de 2 px), desabilitado |
-| `.botao` | fundo sólido, cantos arredondados, texto curto; no celular ocupa a largura disponível | normal, `:hover`, `:focus-visible`, `:disabled` com opacidade reduzida |
-| `.grupo_prazos` | título em maiúsculas, faixa colorida à esquerda, cartões empilhados | com itens / sem itens ("Nenhuma tarefa neste grupo.") |
-| `.item_tarefa` | cartão com título em negrito, linha "disciplina · prazo" e botão **Concluir** | pendente, concluindo, concluído (sem botão) |
-| `.mensagem_sucesso` | fundo claro, texto verde, símbolo `✓`, `role="status"` | aparece após o redirecionamento |
-| `.mensagem_erro` | fundo claro, texto vermelho, símbolo `!`, `role="alert"` | aparece após o redirecionamento |
-| `.estado_vazio` | caixa com borda tracejada, texto amigável e ação relacionada | banco vazio / filtro vazio / sem concluídas |
-| `.carregando` | botão desabilitado com texto "Atualizando..." ou "Concluindo..." e `aria-busy="true"` | durante o `POST`, sem rotação ou animação externa |
+Breakpoints usados:
 
-Textos dos estados seguem exatamente `NAVEGACAO.md`: "Nenhuma tarefa
-importada ainda.", "Nenhuma tarefa desta disciplina.", "Nenhuma tarefa
-concluída ainda.", "3 tarefas importadas.", "Não foi possível atualizar as
-tarefas. Nenhuma alteração foi salva." etc.
+- **Base (mobile):** até 759 px. Uma coluna, `padding: 16px`, botões/campos com largura total quando apropriado, navegação podendo quebrar linha.
+- **`@media (min-width: 760px)`:** `padding: 24px`, containers centralizados, cabeçalhos/formulários em linha quando fizer sentido.
+- **`@media (max-width: 420px)`:** ajustes finos (título menor, padding reduzido no card, navegação ocupa largura total).
 
-## 5. Responsividade
+Regras:
+- Conteúdo centralizado: `.container` (`max-width: 960px`), `.container--medio` (`860px`), `.container--estreito` (`480px`, login).
+- Sem rolagem horizontal. Textos longos usam `overflow-wrap: anywhere`.
+- Alvos de toque: botões/inputs com `min-height: 44px`.
+- No celular, formulários empilham; no desktop, podem usar grid/linha.
+- Testar cada página em **390x844** (mobile) e **1366x768** (desktop).
 
-- Base: uma coluna, `padding: 16px`, `gap: 12px`, largura total até 360 px.
-- A partir de `760px`: conteúdo com `max-width: 960px` centralizado, cabeçalho
-  em linha e grupos em grade de duas colunas (`gap: 16px`).
-- A partir de `1100px`: mantém os 960 px centrais; não estica os cartões.
-- Títulos longos quebram linha (`overflow-wrap: anywhere`); sem rolagem
-  horizontal.
-- Campos e botões ocupam 100% da largura no celular e voltam ao tamanho do
-  conteúdo no computador.
-- A ordem dos grupos é a mesma nas duas larguras: hoje, até 3 dias, demais,
-  atrasadas, concluídas.
-- Sem tabelas de dados e sem menus escondidos: o estudante vê as ações
-  principais sem precisar abrir nada.
+## 5. Estrutura por tipo de página
 
-## 6. Esqueleto de CSS sugerido
+### 5.1 Página pública (login / quem somos / como chegar)
 
-```css
-:root {
-    --fundo: #f7f7f5;
-    --superficie: #ffffff;
-    --texto: #1f2328;
-    --secundario: #57606a;
-    --borda: #d8d8d4;
-    --foco: #0b5fff;
-    --sucesso: #1b6b3a;
-    --erro: #b3261e;
-    --aviso: #8a5600;
-}
-body {
-    margin: 0;
-    padding: 16px;
-    background: var(--fundo);
-    color: var(--texto);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-.painel { margin: 0 auto; }
-.cabecalho, .filtro { display: grid; gap: 12px; margin-bottom: 16px; }
-.grupos { display: grid; gap: 16px; }
-.grupo_prazos { margin-top: 24px; }
-.item_tarefa {
-    background: var(--superficie);
-    border: 1px solid var(--borda);
-    border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 8px;
-    overflow-wrap: anywhere;
-}
-.item_tarefa__detalhe { color: var(--secundario); }
-.botao { min-height: 44px; padding: 8px 16px; }
-.botao:disabled { opacity: 0.6; cursor: not-allowed; }
-:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
-@media (min-width: 760px) {
-    body { padding: 24px; }
-    .painel { max-width: 960px; }
-    .cabecalho { grid-template-columns: 1fr auto auto auto; align-items: end; }
-    .filtro { display: flex; align-items: end; }
-    .grupos { grid-template-columns: 1fr 1fr; }
-}
+```html
+<body>
+  <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
+  <div class="container container--medio"><!-- ou --estreito no login -->
+    <header class="topo">
+      <a class="marca" href="...">Controle</a>
+      <nav class="nav" aria-label="Navegação principal">...</nav>
+    </header>
+    <main id="conteudo-principal" class="card" tabindex="-1">...</main>
+  </div>
+</body>
 ```
 
-O JavaScript vanilla fica limitado a desabilitar o botão clicado e trocar o
-texto para "Atualizando..." / "Concluindo..." no envio. A persistência e o
-texto das mensagens continuam no servidor; nada de status em `localStorage`.
+- Login usa `.auth-wrap` + `.container--estreito` para centralizar verticalmente.
+- Páginas públicas mostram links para `Quem somos`, `Como chegar` e `Entrar`/`Painel`/`Sair` conforme sessão.
+- Marcar página atual com `aria-current="page"`.
 
-## 7. Acessibilidade e segurança na apresentação
+### 5.2 Página protegida (painel)
 
-- `<html lang="pt-BR">`, `<meta charset="utf-8">` e
-  `<meta name="viewport" content="width=device-width, initial-scale=1">`.
-- Cada `<input>`/`<select>` tem `<label>` associado.
-- Mensagens usam `role="status"` (sucesso) ou `role="alert"` (erro) e ficam no
-  topo do painel, antes dos grupos.
-- Navegação por teclado alcança matrícula, filtro, atualizar e concluir, com
-  foco sempre visível.
-- Texto de tarefa vindo da fonte é escapado com `htmlspecialchars()`; um
-  `<script>` na fixture aparece como texto.
-- Sem CDN, sem fontes externas, sem ícones baixados e sem credenciais no HTML.
+- Exige `exigir_login()` no topo do PHP.
+- Mostra barra do usuário autenticado (nome/e-mail) e ação `Sair`.
+- Mantém o padrão visual do sistema (tokens, botões, campos, alertas, bordas, foco).
+- Pode ter CSS específico do módulo, mas sem quebrar o base.
 
-## 8. Verificação do desenho
+## 6. Componentes
 
-- Abrir `index.php` em 360 px e em 1366 × 768: sem rolagem horizontal e com
-  todos os grupos visíveis.
-- Percorrer os estados de `NAVEGACAO.md`: carregamento, lista vazia, sucesso e
-  erro devem ser reconhecíveis sem depender só da cor.
-- Confirmar que o foco aparece ao navegar com `Tab` e que os botões têm pelo
-  menos 44 px de altura no celular.
-- Confirmar que nenhuma biblioteca, credencial ou dado real foi adicionado aos
-  arquivos do projeto.
+| Componente | Classe/estrutura | Uso |
+|---|---|---|
+| Link de pulo | `.skip-link` | Primeiro elemento focável; leva ao `#conteudo-principal`. |
+| Topo | `.topo`, `.marca`, `.nav` | Cabeçalho com nome do sistema e navegação. |
+| Card | `.card` | Bloco principal de conteúdo. |
+| Títulos | `.pagina-titulo`, `.pagina-subtitulo`, `.secao-titulo` | Hierarquia visual. |
+| Campo | `.campo` + `label` + `input/select` | Label acima, altura mínima 44 px, borda visível. |
+| Ajuda | `.ajuda-campo` | Texto auxiliar abaixo do campo. |
+| Botão primário | `.botao` / `.botao--bloco` | Ação principal. |
+| Botão secundário | `.botao .botao--secundario` | Ação alternativa. |
+| Alerta | `.alerta.alerta--erro` / `.alerta--sucesso` | Mensagem com ícone textual e `role`. |
+| Bloco informativo | `.bloco-info` | Conteúdo institucional em páginas públicas. |
+| Rodapé textual | `.rodape-pagina` | Observação discreta. |
+
+### Estados
+
+- Foco: `:focus-visible` com contorno azul de 3 px.
+- Botão desabilitado: opacidade reduzida, cursor `not-allowed`, texto de carregamento quando aplicável.
+- Erro de formulário: alerta vermelho + mensagem clara; manter valor digitado quando seguro.
+- Vazio: mensagem amigável e próxima ação.
+
+## 7. Padrões de acesso
+
+- Páginas públicas: `login.php`, `quem-somos.php`, `como-chegar.php`.
+- Páginas protegidas: `index.php` e qualquer nova página interna (devem chamar `exigir_login()`).
+- Ao proteger uma página nova: incluir `require_once __DIR__ . '/includes/auth.php'; exigir_login();` antes de saída HTML.
+- Logout: `logout.php` encerra sessão e redireciona para `login.php`.
+
+## 8. Revisão visual realizada (desktop/mobile)
+
+Revisão feita página por página (DOM/estrutura no navegador em 1000px + screenshots headless em 1366x900 e 390x844).
+
+| Página | Desktop | Mobile | Ajustes aplicados |
+|---|---|---|---|
+| `login.php` | OK: card central (480px), sem overflow, campos/botão 44px+, título legível. | OK: card ocupa largura útil, campos empilhados, links quebram linha. | Migrada para `css/style.css`; corrigido `declare(strict_types=1)` na primeira linha; adicionados skip-link, labels/placeholder e estrutura auth responsiva. |
+| `quem-somos.php` | OK: topo com nav, card médio (860px), sem overflow. | OK: nav quebra linha, conteúdo legível, sem rolagem horizontal. | Migrada para base compartilhada; adicionados skip-link, `aria-current`, blocos informativos e CTA de login/painel. |
+| `como-chegar.php` | OK: mesmo padrão da página institucional, sem overflow. | OK: links e blocos empilham corretamente. | Migrada para base compartilhada; adicionados skip-link, `aria-current`, blocos de endereço/horário/contato. |
+| `index.php` (protegida) | OK: painel carrega após login, barra de usuário, filtros, calendário e cards renderizados sem overflow. | OK: layout em coluna (base mobile-first já existente). | Incluído `css/style.css` na página; mantidos estilos específicos do painel; proteção por login confirmada. |
+
+## 9. Checklist para próximas páginas
+
+- [ ] Definir se a página é pública ou protegida.
+- [ ] Se protegida, adicionar `exigir_login()`.
+- [ ] Incluir `css/style.css` e `meta viewport`.
+- [ ] Usar `skip-link`, `main#conteudo-principal`, `topo`/`nav` quando houver navegação.
+- [ ] Garantir labels, foco visível e botões/inputs com altura >= 44 px.
+- [ ] Mensagens com texto claro (`role="alert"`/`role="status"`).
+- [ ] Escapar toda saída dinâmica com `htmlspecialchars()`.
+- [ ] Testar em 390x844 e 1366x768: sem overflow horizontal, texto legível, ações clicáveis.
+- [ ] Rodar `php -l` nos arquivos PHP alterados.

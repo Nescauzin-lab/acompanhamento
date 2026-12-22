@@ -1,0 +1,11 @@
+﻿# Arquivos locais (não versionar)
+config/config.php
+.env
+*.log
+tests/fixtures/reais/
+
+# Dependências / lixo
+vendor/
+node_modules/
+.DS_Store
+Thumbs.db

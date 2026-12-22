@@ -1,5 +1,8 @@
 <?php declare(strict_types=1);
 
+require_once __DIR__ . '/includes/auth.php';
+exigir_login();
+
 /*
  * Protótipo da página inicial (F2/F4): painel de prazos com dados fictícios.
  * A integração real (F1), o MySQL (F3) e o conector ainda não fazem parte desta etapa.
@@ -8,9 +11,13 @@
 
 date_default_timezone_set('America/Sao_Paulo');
 
-function escapar_html(string $valor): string
-{
-    return htmlspecialchars($valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$usuario_atual = usuario_atual();
+
+if (!function_exists('escapar_html')) {
+    function escapar_html(string $valor): string
+    {
+        return htmlspecialchars($valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
 }
 
 function formatar_prazo(string $prazo): string
@@ -41,7 +48,8 @@ function cartao_tarefa(array $tarefa, bool $pendente, string $matricula, string 
 {
     $titulo = escapar_html((string) $tarefa['titulo']);
     $disciplina_tarefa = escapar_html((string) $tarefa['disciplina']);
-    $prazo = formatar_prazo((string) $tarefa['prazo']);
+    $prazo_iso = (string) $tarefa['prazo'];
+    $prazo = formatar_prazo($prazo_iso);
     $id_tarefa = (int) $tarefa['id'];
 
     if ($pendente) {
@@ -58,11 +66,11 @@ function cartao_tarefa(array $tarefa, bool $pendente, string $matricula, string 
         $acao = '<span class="chip small green-container green-text" aria-label="Status: concluída">Concluída</span>';
     }
 
-    return '<li class="item-tarefa">'
+    return '<li class="item-tarefa" data-prazo="' . escapar_html($prazo_iso) . '" data-disciplina="' . $disciplina_tarefa . '">'
         . '<article class="item-tarefa__cartao border no-elevate">'
         . '<h3 class="item-tarefa__titulo">' . $titulo . '</h3>'
         . '<p class="item-tarefa__detalhe">' . $disciplina_tarefa . ' <span aria-hidden="true">·</span> '
-        . 'Prazo: ' . $prazo . '</p>'
+        . 'Prazo: <time datetime="' . escapar_html($prazo_iso) . '">' . $prazo . '</time></p>'
         . '<nav class="item-tarefa__acoes" aria-label="Ações da tarefa ' . $titulo . '">' . $acao . '</nav>'
         . '</article>'
         . '</li>';
@@ -196,8 +204,7 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Painel de acompanhamento de prazos das tarefas do estudante.">
     <title>Meus prazos — Painel do estudante</title>
-    <link href="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.css" rel="stylesheet">
-    <script type="module" src="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
     <style>
         :root {
             --fundo: #f7f7f5;
@@ -253,6 +260,23 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
             border: 1px solid var(--borda);
             border-radius: 12px;
         }
+
+        .barra-usuario {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            background: var(--superficie);
+            border: 1px solid var(--borda);
+            border-radius: 12px;
+            flex-wrap: wrap;
+        }
+        .barra-usuario__info { color: var(--secundario); font-size: 0.92rem; }
+        .barra-usuario__info strong { color: var(--texto); }
+        .barra-usuario__acoes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .barra-usuario__acoes a { color: #0849b8; font-size: 0.92rem; }
 
         .identificacao,
         .painel-prazos,
@@ -435,6 +459,236 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
             margin-top: 12px;
         }
 
+        .erro-campo {
+            color: var(--erro);
+            font-weight: 600;
+        }
+
+        .ok-campo {
+            color: var(--sucesso);
+            font-weight: 600;
+        }
+
+        .resumo-prazos {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 12px 0 0;
+        }
+
+        .resumo-prazos__rotulo {
+            margin: 0 !important;
+            color: var(--secundario);
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        .resumo-prazos__botao {
+            cursor: pointer;
+        }
+
+        .grupo-destacado {
+            border-radius: 10px;
+            box-shadow: 0 0 0 3px rgba(11, 95, 255, 0.18);
+            transition: box-shadow 0.2s ease;
+        }
+
+        .grupo-urgente h2::after {
+            content: " (atenção)";
+            font-size: 0.8em;
+            font-weight: 600;
+            letter-spacing: normal;
+            text-transform: none;
+        }
+
+        .grupo-prazos__cabecalho {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .grupo-prazos__cabecalho h2 {
+            margin: 0 !important;
+        }
+
+        .grupo-prazos__conteudo[hidden] {
+            display: none !important;
+        }
+
+        .calendario-atividades {
+            background: var(--superficie);
+            border: 1px solid var(--borda);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 16px 0;
+        }
+
+        .calendario-atividades__cabecalho {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .calendario-atividades__titulo {
+            margin: 0 !important;
+            font-size: 1rem;
+            color: var(--texto);
+        }
+
+        .calendario-atividades__controles {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .calendario-atividades__mes {
+            margin: 0 !important;
+            min-width: 170px;
+            text-align: center;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .calendario-atividades__filtros {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .campo-calendario {
+            display: grid;
+            gap: 4px;
+            font-size: 0.92rem;
+        }
+
+        .campo-calendario span {
+            font-weight: 600;
+        }
+
+        .campo-calendario select,
+        .campo-calendario input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #fff;
+            color: var(--texto);
+        }
+
+        .calendario-atividades__layout {
+            display: grid;
+            gap: 16px;
+        }
+
+        .calendario-grade__semana,
+        .calendario-grade__dias {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .calendario-grade__semana span {
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--secundario);
+            padding: 4px 0;
+        }
+
+        .calendario-dia {
+            min-height: 44px;
+            border: 1px solid var(--borda);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--texto);
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: space-between;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .calendario-dia:hover {
+            border-color: #9aa4b2;
+        }
+
+        .calendario-dia--fora {
+            color: #8a8f98;
+            background: #fafafa;
+        }
+
+        .calendario-dia--hoje {
+            border-color: var(--aviso);
+            box-shadow: inset 0 0 0 1px var(--aviso);
+        }
+
+        .calendario-dia--selecionado {
+            border-color: var(--foco);
+            background: #eef4ff;
+            box-shadow: inset 0 0 0 1px var(--foco);
+        }
+
+        .calendario-dia--tem-tarefa .calendario-dia__marcador {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--info);
+            display: inline-block;
+        }
+
+        .calendario-dia__numero {
+            font-size: 0.9rem;
+            line-height: 1;
+        }
+
+        .calendario-dia__contagem {
+            font-size: 0.72rem;
+            color: var(--secundario);
+        }
+
+        .calendario-agenda {
+            border: 1px solid var(--borda);
+            border-radius: 10px;
+            padding: 12px;
+            background: #fcfcfb;
+        }
+
+        .calendario-agenda__titulo {
+            margin: 0 0 4px !important;
+            font-weight: 700;
+        }
+
+        .calendario-agenda__lista {
+            list-style: none;
+            margin: 10px 0 !important;
+            padding: 0;
+            display: grid;
+            gap: 8px;
+        }
+
+        .calendario-agenda__item {
+            padding: 8px 10px;
+            border: 1px solid var(--borda);
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .calendario-agenda__item strong {
+            display: block;
+        }
+
+        .item-tarefa--oculto {
+            display: none !important;
+        }
+
+        .grupo-vazio-filtrado > .estado-vazio {
+            display: block;
+        }
+
         .rodape-painel {
             margin-top: 4px !important;
             padding: 14px 16px;
@@ -482,6 +736,21 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
                 align-items: end;
             }
 
+            .calendario-atividades__cabecalho {
+                grid-template-columns: 1fr auto;
+                align-items: end;
+            }
+
+            .calendario-atividades__filtros {
+                grid-template-columns: minmax(180px, 260px) minmax(220px, 1fr);
+                align-items: end;
+            }
+
+            .calendario-atividades__layout {
+                grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+                align-items: start;
+            }
+
             .grupos {
                 align-items: start;
             }
@@ -489,6 +758,19 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
     </style>
 </head>
 <body class="light">
+    <div class="painel">
+        <div class="barra-usuario" aria-label="Usuário autenticado">
+            <div class="barra-usuario__info">
+                Logado como <strong><?= escapar_html((string) ($usuario_atual['nome'] ?? 'Usuário')) ?></strong>
+                <span>(<?= escapar_html((string) ($usuario_atual['email'] ?? '')) ?>)</span>
+            </div>
+            <nav class="barra-usuario__acoes" aria-label="Navegação do sistema">
+                <a href="quem-somos.php">Quem somos</a>
+                <a href="como-chegar.php">Como chegar</a>
+                <a href="logout.php">Sair</a>
+            </nav>
+        </div>
+    </div>
     <header class="cabecalho painel identificacao" aria-labelledby="titulo-pagina">
         <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
 
@@ -532,6 +814,9 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
                 <?php endif; ?>
             </nav>
         </form>
+        <noscript>
+            <p class="small-text secundario">A validação automática e os atalhos do calendário precisam de JavaScript. O formulário continua funcionando sem ele.</p>
+        </noscript>
     </header>
 
     <main id="conteudo-principal" class="painel responsive" tabindex="-1">
@@ -606,28 +891,79 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
                     </nav>
                 </form>
 
+                <div class="calendario-atividades" aria-labelledby="titulo-calendario">
+                    <div class="calendario-atividades__cabecalho">
+                        <div>
+                            <h2 id="titulo-calendario" class="calendario-atividades__titulo">Calendário de atividades</h2>
+                            <p class="small-text secundario" id="ajuda-calendario">Selecione um dia para ver as tarefas com prazo naquela data. Use as setas para mudar de mês.</p>
+                        </div>
+                        <div class="calendario-atividades__controles">
+                            <button type="button" class="border small" id="calendario-anterior" aria-label="Mês anterior">&#8249;</button>
+                            <p class="calendario-atividades__mes" id="calendario-mes" aria-live="polite"></p>
+                            <button type="button" class="border small" id="calendario-proximo" aria-label="Próximo mês">&#8250;</button>
+                        </div>
+                    </div>
+                    <div class="calendario-atividades__filtros">
+                        <label class="campo-calendario" for="calendario-periodo">
+                            <span>Período</span>
+                            <select id="calendario-periodo" class="border">
+                                <option value="todos">Todos os prazos</option>
+                                <option value="hoje">Hoje</option>
+                                <option value="semana">Próximos 7 dias</option>
+                                <option value="mes">Este mês</option>
+                            </select>
+                        </label>
+                        <label class="campo-calendario" for="calendario-busca">
+                            <span>Buscar tarefa</span>
+                            <input type="search" id="calendario-busca" class="border" placeholder="Título ou disciplina" autocomplete="off">
+                        </label>
+                    </div>
+                    <div class="calendario-atividades__layout">
+                        <div class="calendario-grade" aria-label="Calendário mensal">
+                            <div class="calendario-grade__semana" aria-hidden="true">
+                                <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+                            </div>
+                            <div class="calendario-grade__dias" id="calendario-dias" role="grid" aria-label="Dias do mês"></div>
+                        </div>
+                        <div class="calendario-agenda" aria-live="polite">
+                            <p class="calendario-agenda__titulo" id="calendario-selecao">Dia selecionado: nenhum</p>
+                            <p class="small-text secundario" id="calendario-resumo">Clique em um dia marcado para filtrar a agenda. Clique novamente para limpar. Use as setas do teclado para navegar pelos dias.</p>
+                            <ul class="calendario-agenda__lista" id="calendario-lista"></ul>
+                            <div class="acoes">
+                                <button type="button" class="border small" id="calendario-limpar">Mostrar todos os dias</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="grid grupos">
                     <?php
                     $ordem_grupos = ['vence_hoje', 'ate_5_dias', 'demais', 'atrasadas'];
                     foreach ($ordem_grupos as $chave_grupo):
                         $grupo = $grupos[$chave_grupo];
                         $id_titulo = 'titulo-' . $chave_grupo;
+                        $id_conteudo = 'conteudo-' . $chave_grupo;
                         ?>
                         <div class="s12 m6">
-                            <section class="grupo-prazos <?= escapar_html($grupo['classe']) ?>" aria-labelledby="<?= $id_titulo ?>">
-                                <h2 id="<?= $id_titulo ?>"><?= escapar_html($grupo['titulo']) ?></h2>
+                            <section class="grupo-prazos <?= escapar_html($grupo['classe']) ?>" aria-labelledby="<?= $id_titulo ?>" data-grupo="<?= escapar_html($chave_grupo) ?>">
+                                <div class="grupo-prazos__cabecalho">
+                                    <h2 id="<?= $id_titulo ?>"><?= escapar_html($grupo['titulo']) ?></h2>
+                                    <button type="button" class="border small grupo-toggle" data-target="<?= escapar_html($id_conteudo) ?>" aria-expanded="true" aria-controls="<?= escapar_html($id_conteudo) ?>">Recolher</button>
+                                </div>
 
-                                <?php if ($grupo['itens'] === []): ?>
-                                    <div class="estado-vazio" role="status">
-                                        <p>Nenhuma tarefa neste grupo.</p>
-                                    </div>
-                                <?php else: ?>
-                                    <ul class="lista-tarefas">
-                                        <?php foreach ($grupo['itens'] as $tarefa): ?>
-                                            <?= cartao_tarefa($tarefa, true, $matricula, $disciplina, $importado, $concluidas_param) ?>
-                                        <?php endforeach; ?>
-                                    </ul>
-                                <?php endif; ?>
+                                <div id="<?= escapar_html($id_conteudo) ?>" class="grupo-prazos__conteudo">
+                                    <?php if ($grupo['itens'] === []): ?>
+                                        <div class="estado-vazio" role="status">
+                                            <p>Nenhuma tarefa neste grupo.</p>
+                                        </div>
+                                    <?php else: ?>
+                                        <ul class="lista-tarefas">
+                                            <?php foreach ($grupo['itens'] as $tarefa): ?>
+                                                <?= cartao_tarefa($tarefa, true, $matricula, $disciplina, $importado, $concluidas_param) ?>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                </div>
                             </section>
                         </div>
                     <?php endforeach; ?>
@@ -636,28 +972,33 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
 
             <section class="secao-concluidas" aria-labelledby="titulo-concluidas">
                 <p class="faixa-area">Concluídas</p>
-                <div class="grupo-prazos grupo-concluidas">
-                    <h2 id="titulo-concluidas">
-                        Concluídas
-                        <?php if ($disciplina !== ''): ?>
-                            <span class="small-text">· filtro ativo</span>
+                <div class="grupo-prazos grupo-concluidas" data-grupo="concluidas">
+                    <div class="grupo-prazos__cabecalho">
+                        <h2 id="titulo-concluidas">
+                            Concluídas
+                            <?php if ($disciplina !== ''): ?>
+                                <span class="small-text">· filtro ativo</span>
+                            <?php endif; ?>
+                        </h2>
+                        <button type="button" class="border small grupo-toggle" data-target="conteudo-concluidas" aria-expanded="true" aria-controls="conteudo-concluidas">Recolher</button>
+                    </div>
+
+                    <div id="conteudo-concluidas" class="grupo-prazos__conteudo">
+                        <?php if ($grupos['concluidas']['itens'] === []): ?>
+                            <div class="estado-vazio" role="status">
+                                <p>Nenhuma tarefa concluída ainda.</p>
+                            </div>
+                        <?php else: ?>
+                            <ul class="lista-tarefas">
+                                <?php foreach ($grupos['concluidas']['itens'] as $tarefa): ?>
+                                    <?= cartao_tarefa($tarefa, false, $matricula, $disciplina, $importado, $concluidas_param) ?>
+                                <?php endforeach; ?>
+                            </ul>
                         <?php endif; ?>
-                    </h2>
 
-                    <?php if ($grupos['concluidas']['itens'] === []): ?>
-                        <div class="estado-vazio" role="status">
-                            <p>Nenhuma tarefa concluída ainda.</p>
+                        <div class="rodape-painel">
+                            <p>A conclusão é registrada apenas neste painel e não altera SUAP/Moodle.</p>
                         </div>
-                    <?php else: ?>
-                        <ul class="lista-tarefas">
-                            <?php foreach ($grupos['concluidas']['itens'] as $tarefa): ?>
-                                <?= cartao_tarefa($tarefa, false, $matricula, $disciplina, $importado, $concluidas_param) ?>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-
-                    <div class="rodape-painel">
-                        <p>A conclusão é registrada apenas neste painel e não altera SUAP/Moodle.</p>
                     </div>
                 </div>
             </section>
@@ -670,6 +1011,6 @@ $total_visivel = array_sum(array_map(static fn(array $grupo): int => count($grup
         <?php endif; ?>
     </main>
 
-
+    <script src="js/script.js" defer></script>
 </body>
 </html>
